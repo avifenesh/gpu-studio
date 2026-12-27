@@ -55,3 +55,22 @@ Both accept an optional first frame. At 24 fps, the graphs round durations up to
 [The manifest](runtime/models.json) names the repository, revision, exact file, byte count and SHA-256 of each download. Standalone totals include shared components. `./studio plan --profile ming,edit,flash,trellis,h3` counts each file once. These totals describe disk space. GPU and host memory use depend on the model, the frame size, clip length and concurrent editors.
 
 The [API graphs](runtime/graphs) adapt [Comfy's workflow templates](https://github.com/Comfy-Org/workflow_templates/tree/0b7d926a3ea5e40a26e930dae06813d79c572b45/templates) for [ComfyUI 0.50.0](https://github.com/Comfy-Org/ComfyUI/tree/908b255d84823bcd8449ce149bdd1ef3706a6490). The [template license](runtime/graphs/LICENSE) covers those templates. Each model has its own terms. Recheck the linked terms before commercial use or redistribution.
+
+## What has run
+
+On 27 December 2026, one Linux RTX 5090 Laptop GPU with 24 GB VRAM, 60 GiB host memory, PyTorch 2.11 with CUDA 12.8 and the pinned ComfyUI build ran the following checks. The rig used one GPU at a time. These are functional checks with one seed, 415.
+
+| Graph | Result checked |
+| --- | --- |
+| `ming` | Decoded a 1024 × 1024 PNG of a teal teapot. |
+| `trellis` | Converted the PNG to a GLB. Blender imported one material and three textures. |
+| `pixal` | Converted the same PNG to a second GLB. Verified size, GLB header, one mesh, one material and three embedded images. |
+| `flash`, `step` | Both rendered non-silent 48 kHz stereo FLAC clips with an original two-line lyric. A 15-second request returned 14.2 and 15 seconds respectively. |
+| `wan` | 73 H.264 frames, 832 × 480, silent. |
+| `h3` | 124 H.264 frames, 832 × 480, 5.17 seconds, non-silent stereo AAC. |
+
+The other six graphs and the first-frame variants for both video models passed ComfyUI prompt validation only. That check verifies the node inputs and connections with placeholder filenames. It cannot validate weight loading or image quality.
+
+The gateway queued Wan, Pixal3D and ACE-Step and returned their output names. The MCP bridge listed the live models and files through an SSH tunnel. Browser checks covered image reuse, clearing an input, both themes and mobile layout. A separate Debian 13 desktop test opened all four editors and checked the display and audio sockets. Codex, Antigravity and Claude Code accepted registration in isolated local profiles.
+
+A fresh paid Instabox boot and interactive remote account sign-in remain untested. The [provider templates](https://instabox.sh/docs/machines/gpu) differ in driver, PyTorch and host memory. In particular, the 4090 and 5090 templates have 24 GiB of host memory. Keep large editors closed during initial generation. No model is guaranteed to fit every combination of resolution and duration.

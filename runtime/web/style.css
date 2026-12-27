@@ -160,7 +160,28 @@ textarea {
   line-height: 1.55;
 }
 input[type="file"] {
-  font-size: 12px;
+  padding: 6px;
+  font-size: 13px;
+  color: var(--soft);
+}
+input::file-selector-button {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin-right: 10px;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+input::file-selector-button:hover {
+  border-color: var(--accent);
+}
+#clearSource {
+  font-size: 13px;
+  padding: 0 3px;
+  color: var(--accent);
 }
 .row label {
   flex: 1;

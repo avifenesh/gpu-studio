@@ -22,15 +22,18 @@
       <nav aria-label="Create"></nav>
       <form>
         <label>Model<select id="model" required></select></label>
-        <label id="source"
-          >Source image <span id="optional"></span>
+        <div id="source">
+          <div class="line">
+            <label for="image">Source image <span id="optional"></span></label>
+            <button type="button" id="clearSource" hidden>Clear</button>
+          </div>
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
             id="image"
           />
           <small id="sourceName"></small>
-        </label>
+        </div>
         <label id="brief"
           ><span id="caption">Prompt</span
           ><textarea

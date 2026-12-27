@@ -100,6 +100,7 @@ function choose(k) {
   $("seconds").value = k === "song" ? 60 : 5;
   $("image").value = "";
   $("sourceName").textContent = "";
+  $("clearSource").hidden = true;
   source = "";
   configure();
 }
@@ -107,6 +108,12 @@ $("model").onchange = configure;
 $("image").onchange = () => {
   source = "";
   $("sourceName").textContent = "";
+  $("clearSource").hidden = !$("image").files.length;
+};
+$("clearSource").onclick = () => {
+  $("image").value = "";
+  $("image").onchange();
+  $("image").focus();
 };
 function url(f) {
   return "/file/" + f.name.split("/").map(encodeURIComponent).join("/");
@@ -155,6 +162,7 @@ $("reuse").onclick = () => {
   $("image").value = "";
   source = current.name;
   $("sourceName").textContent = source;
+  $("clearSource").hidden = false;
 };
 async function refresh() {
   const [s, items] = await Promise.all([api("status"), api("files")]);
