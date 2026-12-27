@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Desktop · GPU Studio</title>
+  <link rel="stylesheet" href="/web/style.css" />
+  <style>
+    body {
+      padding: 0;
+      height: 100dvh;
+      max-width: none;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      min-height: 54px;
+      padding: 0 14px;
+      gap: 10px;
+    }
+    header strong {
+      font-size: 16px;
+    }
+    #screen {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: #111;
+    }
+  </style>
+  <header>
+    <strong>Studio desktop</strong><small id="connected">Connecting…</small
+    ><button id="listen">Enable sound</button
+    ><button id="full">Full screen</button>
+  </header>
+  <div id="screen"></div>
+  <script type="module">
+    import RFB from "/novnc/core/rfb.js";
+    const host = "ws://" + location.host + "/desktop/";
+    const rfb = new RFB(document.getElementById("screen"), host + "socket");
+    rfb.scaleViewport = true;
+    rfb.addEventListener(
+      "connect",
+      () => (connected.textContent = "Connected"),
+    );
+    rfb.addEventListener(
+      "disconnect",
+      () => (connected.textContent = "Disconnected · Reload to reconnect"),
+    );
+    document.getElementById("full").onclick = () =>
+      document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen();
+    let stream, ctx, time;
+    const button = document.getElementById("listen");
+    button.onclick = async () => {
+      if (stream) {
+        stream.close();
+        return;
+      }
+      ctx = new AudioContext({ sampleRate: 48000 });
+      await ctx.resume();
+      stream = new WebSocket(host + "audio");
+      stream.binaryType = "arraybuffer";
+      time = 0;
+      stream.onopen = () => (button.textContent = "Mute");
+      stream.onclose = () => {
+        button.textContent = "Enable sound";
+        ctx.close();
+        stream = null;
+      };
+      stream.onmessage = ({ data }) => {
+        const pcm = new Int16Array(data),
+          buffer = ctx.createBuffer(2, pcm.length / 2, 48000);
+        for (let i = 0; i < 2; i++) {
+          const channel = buffer.getChannelData(i);
+          for (let j = 0; j < channel.length; j++)
+            channel[j] = pcm[j * 2 + i] / 32768;
+        }
+        if (time < ctx.currentTime || time > ctx.currentTime + 0.5)
+          time = ctx.currentTime + 0.09;
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ctx.destination);
+        src.start(time);
+        time += buffer.duration;
+      };
+    };
+  </script>
+</html>

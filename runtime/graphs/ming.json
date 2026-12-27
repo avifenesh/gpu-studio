@@ -1,0 +1,177 @@
+{
+  "84": {
+    "class_type": "SaveImageAdvanced",
+    "inputs": {
+      "filename_prefix": "image/Ming",
+      "format": "png",
+      "format.bit_depth": "8-bit",
+      "format.input_color_space": "sRGB",
+      "format.channels": "auto",
+      "images": [
+        "80:15",
+        0
+      ]
+    }
+  },
+  "80:15": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "80:3",
+        0
+      ],
+      "vae": [
+        "80:14",
+        0
+      ]
+    }
+  },
+  "80:3": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "80:26",
+        0
+      ],
+      "guider": [
+        "80:73",
+        0
+      ],
+      "sampler": [
+        "80:18",
+        0
+      ],
+      "sigmas": [
+        "80:21",
+        0
+      ],
+      "latent_image": [
+        "80:41",
+        0
+      ]
+    }
+  },
+  "80:26": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": "$seed"
+    }
+  },
+  "80:73": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "80:42",
+        0
+      ],
+      "conditioning": [
+        "80:40",
+        0
+      ]
+    }
+  },
+  "80:42": {
+    "class_type": "ModelSamplingFlux",
+    "inputs": {
+      "max_shift": 1.15,
+      "base_shift": 0.5,
+      "width": [
+        "80:59",
+        0
+      ],
+      "height": [
+        "80:60",
+        0
+      ],
+      "model": [
+        "80:68",
+        0
+      ]
+    }
+  },
+  "80:59": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": "$width"
+    }
+  },
+  "80:60": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": "$height"
+    }
+  },
+  "80:68": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "attention": "comfy kitchen attention",
+      "model": [
+        "80:1",
+        0
+      ]
+    }
+  },
+  "80:1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "ming_image_0.2_design_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "80:40": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "$prompt",
+      "clip": [
+        "80:23",
+        0
+      ]
+    }
+  },
+  "80:23": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    }
+  },
+  "80:18": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "80:21": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "scheduler": "simple",
+      "steps": 12,
+      "denoise": 1,
+      "model": [
+        "80:42",
+        0
+      ]
+    }
+  },
+  "80:41": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": [
+        "80:59",
+        0
+      ],
+      "height": [
+        "80:60",
+        0
+      ],
+      "batch_size": 1
+    }
+  },
+  "80:14": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ming_image_vae_bf16.safetensors"
+    }
+  }
+}

@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Local launcher. Only 'up' can create or wake a GPU machine."""
+
+import argparse
+import json
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+import webbrowser
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / "runtime"))
+from models import MODELS, PROFILES, WEIGHTS, selection
+
+REMOTE = "/data/home/.gpu-studio"
+CLIENTS = ("codex", "agy", "claude")
+MARKER = "gpu-studio"
+LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+SITE = "http://127.0.0.1:7860"
+
+
+def box(*args, data=False):
+    cmd = ["instabox", *args]
+    if data:
+        return json.loads(subprocess.check_output(cmd + ["--json"], text=True))
+    subprocess.run(cmd, check=True)
+
+
+def find(name):
+    return next(
+        (x for x in box("ls", data=True) if x["name"] == name or x["id"] == name), None
+    )
+
+
+def identify(item, existing):
+    if not item:
+        raise SystemExit("No such machine. Run ./studio up to create the studio.")
+    if not existing and (item.get("metadata") or {}).get("app") != MARKER:
+        raise SystemExit(
+            "Unmanaged machine. Use --existing to explicitly select this GPU box."
+        )
+    if not item.get("spec", {}).get("gpuType"):
+        raise SystemExit("This is not a GPU machine.")
+    return item["id"]
+
+
+def register(client, script):
+    uv = shutil.which("uv")
+    if not uv:
+        raise SystemExit("Install uv for the MCP bridge.")
+    command = [uv, "run", "--script", str(script)]
+    subprocess.run(command + ["--check"], check=True)
+    cmd = [client, "mcp", "add"]
+    if client == "claude":
+        cmd += ["--scope", "user"]
+    subprocess.run(cmd + [MARKER, "--", *command], check=True)
+    print("Restart the client to load GPU Studio. No machine starts on client launch.")
+
+
+def provision(machine, profile):
+    with tempfile.TemporaryDirectory() as stage:
+        dst = Path(stage) / "code"
+        dst.mkdir()
+        paths = [
+            "bridge.py",
+            "models.py",
+            "graphs.py",
+            "server_studio.py",
+            "import_glb.py",
+            "setup.sh",
+            "agent.sh",
+            "session.sh",
+            "models.json",
+            "requirements.lock",
+            "packages.txt",
+            "web/index.html",
+            "web/desktop.html",
+            "web/style.css",
+            "web/main.js",
+            "graphs/LICENSE",
+            *[f"graphs/{key}.json" for key in MODELS],
+        ]
+        for path in paths:
+            f = HERE / "runtime" / path
+            if (
+                not f.resolve().is_relative_to((HERE / "runtime").resolve())
+                or f.is_symlink()
+            ):
+                raise ValueError(f"Unsafe package entry: {path}")
+            dest = dst / path
+            dest.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(f, dest)
+        box("push", machine, str(dst) + "/", REMOTE)
+    box("ssh", machine, "--", "bash", REMOTE + "/setup.sh", profile)
+
+
+def tunnel(machine, headless):
+    cmd = ["instabox", "port-forward", machine, "7860", "8188"]
+    proc = subprocess.Popen(cmd)
+    try:
+        for _ in range(90):
+            if proc.poll() is not None:
+                raise SystemExit("Port forwarding stopped. Check ports 7860 and 8188.")
+            try:
+                with LOOPBACK.open(SITE + "/health", timeout=2) as res:
+                    if res.read() == b"studio":
+                        break
+            except OSError:
+                pass
+            time.sleep(1)
+        else:
+            raise SystemExit(
+                "Studio did not respond. Check ~/Studio/logs on the machine."
+            )
+        print(f"Studio {SITE}    ComfyUI http://127.0.0.1:8188", flush=True)
+        print(
+            "Keep this window open. Ctrl+C closes the tunnel. Use ./studio stop to end GPU billing.",
+            flush=True,
+        )
+        if not headless:
+            webbrowser.open(SITE)
+        if proc.wait():
+            raise SystemExit("Connection lost. Check ./studio status.")
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            proc.wait(timeout=10)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "action",
+        choices=[
+            "plan",
+            "up",
+            "open",
+            "status",
+            "stop",
+            "pull",
+            "connect",
+            "agent",
+            "login",
+            "logout",
+        ],
+    )
+    p.add_argument("target", nargs="?", help="codex, agy, claude or a pull destination")
+    p.add_argument("--box", default="gpu-studio")
+    p.add_argument(
+        "--existing",
+        action="store_true",
+        help="Use a named existing GPU box. Never create one.",
+    )
+    p.add_argument("--gpu", help="New box GPU type, default rtx4090")
+    p.add_argument(
+        "--profile",
+        default=None,
+        help="studio, quality, all or comma-separated model IDs",
+    )
+    p.add_argument("--file", help="Pull a single file by its name relative to output")
+    p.add_argument("--no-browser", action="store_true")
+    args = p.parse_args()
+    if args.file is not None:
+        relative = Path(args.file)
+        if (
+            args.action != "pull"
+            or not relative.name
+            or relative.is_absolute()
+            or ".." in relative.parts
+        ):
+            raise SystemExit("--file needs a relative file name under output for pull.")
+    if (
+        args.action in ("connect", "agent", "login", "logout")
+        and args.target not in CLIENTS
+    ):
+        p.error("choose codex, agy or claude")
+    if args.action == "connect":
+        register(args.target, HERE / "runtime" / "bridge.py")
+        return
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", args.box):
+        p.error("invalid box name")
+    item = None if args.action == "plan" else find(args.box)
+    gpu = (item or {}).get("spec", {}).get("gpuType") or args.gpu or "rtx4090"
+    profile = args.profile or (
+        "quality" if gpu in ("rtx5090", "h100", "pro6000") else "studio"
+    )
+    keys = selection(profile)
+    if args.action in ("plan", "up"):
+        print(
+            f"{gpu}  {profile}  {sum(WEIGHTS[k]['bytes'] for k in keys) / 1e9:.2f} GB of weights",
+            flush=True,
+        )
+        if args.action == "plan":
+            print("Models:", ", ".join(PROFILES.get(profile, profile.split(","))))
+            print("Available:", ", ".join(MODELS))
+            return
+    if args.action == "status":
+        print("Absent" if not item else f"{item['name']}  {item['state']}  {gpu}")
+        return
+    if args.action in ("up", "open"):
+        for port in (7860, 8188):
+            with socket.socket() as sock:
+                try:
+                    sock.bind(("127.0.0.1", port))
+                except OSError:
+                    p.error(f"Port {port} is in use. Close the other tunnel first.")
+    if item and args.gpu and args.gpu != gpu:
+        p.error("The existing GPU differs. Use another --box name.")
+    if args.action == "up" and not item and not args.existing:
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", args.box):
+            p.error("Use a machine name to create a GPU box")
+        print(
+            f"Creating paid Instabox {args.box}. Run ./studio stop --box {args.box} when done.",
+            flush=True,
+        )
+        item = box(
+            "create",
+            "--name",
+            args.box,
+            "--gpu",
+            gpu,
+            "--secrets",
+            "none",
+            "--no-vault",
+            "--meta",
+            "app=" + MARKER,
+            data=True,
+        )
+    machine = identify(item, args.existing)
+    if args.action == "stop":
+        if item["state"] != "stopped":
+            box("stop", machine)
+        return
+    if args.action == "up":
+        try:
+            if item["state"] in ("stopped", "suspended", "paused"):
+                box("start" if item["state"] == "stopped" else "resume", machine)
+            elif item["state"] != "running":
+                raise SystemExit(f"Machine is {item['state']}")
+            provision(machine, profile)
+        except BaseException:
+            print(
+                f"Setup incomplete. The box may still be billing. Check instabox get {machine} or instabox stop {machine}.",
+                file=sys.stderr,
+            )
+            raise
+    elif item["state"] != "running":
+        raise SystemExit("Studio offline. Use ./studio up to start it.")
+    if args.action == "pull":
+        box(
+            "pull",
+            machine,
+            "/data/home/Studio/output/" + (args.file or ""),
+            args.target or ("." if args.file else "./renders"),
+        )
+    elif args.action in ("agent", "login", "logout"):
+        box(
+            "ssh",
+            machine,
+            "--",
+            "-tt",
+            "bash",
+            REMOTE + "/agent.sh",
+            args.action,
+            args.target,
+        )
+    else:
+        tunnel(machine, args.no_browser)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (subprocess.CalledProcessError, ValueError, FileNotFoundError) as exc:
+        sys.exit(str(exc))

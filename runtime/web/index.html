@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GPU Studio</title>
+  <link rel="stylesheet" href="/web/style.css" />
+  <header>
+    <strong
+      ><svg viewBox="0 0 32 32" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M0 5h17l-6 7H0zm0 9h9l-6 7H0zm0 9h17l6-7h-9l6-7h12v7L22 28H0z"
+        /></svg
+      >GPU Studio</strong
+    >
+    <small id="device">Connecting…</small>
+    <a href="http://127.0.0.1:8188" target="_blank" rel="noopener">ComfyUI ↗</a>
+    <a class="button" href="/web/desktop.html" target="editors">Desktop ↗</a>
+  </header>
+  <main>
+    <section class="tools">
+      <nav aria-label="Create"></nav>
+      <form>
+        <label>Model<select id="model" required></select></label>
+        <label id="source"
+          >Source image <span id="optional"></span>
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            id="image"
+          />
+          <small id="sourceName"></small>
+        </label>
+        <label id="brief"
+          ><span id="caption">Prompt</span
+          ><textarea
+            dir="auto"
+            id="prompt"
+            rows="6"
+            placeholder="Describe what you want to see…"
+          ></textarea>
+        </label>
+        <label id="verse"
+          >Lyrics <span>Optional</span
+          ><textarea
+            dir="auto"
+            id="lyrics"
+            rows="5"
+            placeholder="Write a verse or a chorus…"
+          ></textarea>
+        </label>
+        <div class="row">
+          <label id="dimensions">Frame<select id="size"></select></label>
+          <label id="duration"
+            >Seconds<input type="number" id="seconds" min="1" value="5"
+          /></label>
+          <label
+            >Seed<input id="seed" type="number" min="0" placeholder="Random"
+          /></label>
+        </div>
+        <div id="step" class="row">
+          <label>Language code<input id="language" value="en" /></label>
+          <label
+            >Tempo (BPM)<input
+              id="bpm"
+              type="number"
+              min="10"
+              max="300"
+              value="120"
+          /></label>
+        </div>
+        <button id="submit" class="primary">Generate<span>↗</span></button>
+        <output id="message" aria-live="polite"></output>
+      </form>
+    </section>
+    <section class="viewer">
+      <div class="line">
+        <h1 id="title">Preview</h1>
+        <small id="queue"></small>
+      </div>
+      <div id="stage">
+        <div class="blank">
+          <svg viewBox="-180 -145 360 290" aria-hidden="true" id="mark"></svg>
+          <p>Choose a model and start a render.</p>
+        </div>
+      </div>
+      <div class="line" id="actions" hidden>
+        <button type="button" id="reuse">Use as input</button>
+        <a id="download" download>Download ↓</a>
+        <button type="button" id="edit"></button>
+      </div>
+      <div class="line">
+        <h2>Output</h2>
+        <small id="disk"></small>
+      </div>
+      <div id="files"></div>
+    </section>
+  </main>
+  <footer>
+    <span>Editors</span>
+    <button>Blender</button><button>Krita</button><button>Audacity</button
+    ><button>Kdenlive</button><button data-app="thunar">Files</button>
+    <button id="unload">Release VRAM</button>
+  </footer>
+  <script src="/web/main.js" type="module"></script>
+</html>
