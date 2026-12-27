@@ -21,7 +21,7 @@ jobs:
           .venv/bin/pip install aiohttp==3.14.5 pillow==13.0.0
       - name: Check runtime and build the customer package
         run: |
-          shellcheck instabox/service.sh runtime/*.sh
+          shellcheck instabox/*.sh runtime/*.sh
           node --check runtime/design.cjs
           node --check runtime/web/main.js
           .venv/bin/python -m unittest discover -s tests

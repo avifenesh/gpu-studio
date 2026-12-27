@@ -131,11 +131,12 @@ def probe_port(port):
         sock.listen(1)
 
 
-def tunnel(machine, headless):
+def tunnel(machine, headless, ready_timeout=90):
     cmd = ["instabox", "port-forward", machine, "7860", "8188"]
     proc = subprocess.Popen(cmd)
     try:
-        for _ in range(90):
+        deadline = time.monotonic() + ready_timeout
+        while time.monotonic() < deadline:
             if proc.poll() is not None:
                 raise SystemExit("Port forwarding stopped. Check ports 7860 and 8188.")
             try:
@@ -200,9 +201,17 @@ def main():
     p.add_argument("--file", help="Pull a single file by its name relative to output")
     p.add_argument("--no-browser", action="store_true")
     p.add_argument(
+        "--ready-timeout",
+        type=int,
+        default=90,
+        help="Seconds to wait for a live Studio after port forwarding starts",
+    )
+    p.add_argument(
         "--remove", action="store_true", help="Uninstall unmodified Studio skills"
     )
     args = p.parse_args()
+    if args.ready_timeout < 1:
+        p.error("Use a positive readiness timeout")
     if args.remove and args.action != "skills":
         p.error("--remove applies only to skills")
     if args.action == "skills":
@@ -290,7 +299,14 @@ def main():
                 box("start" if item["state"] == "stopped" else "resume", machine)
             elif item["state"] != "running":
                 raise SystemExit(f"Machine is {item['state']}")
-            if not managed:
+            if managed:
+                box(
+                    "exec",
+                    machine,
+                    "--",
+                    'if test -f "$HOME/.gpu-studio/profile"; then bash "$HOME"/.gpu-studio/managed.sh start; fi',
+                )
+            else:
                 provision(machine, profile)
         except BaseException:
             print(
@@ -348,7 +364,7 @@ def main():
             args.target,
         )
     else:
-        tunnel(machine, args.no_browser)
+        tunnel(machine, args.no_browser, args.ready_timeout)
 
 
 if __name__ == "__main__":

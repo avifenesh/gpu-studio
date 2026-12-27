@@ -15,6 +15,19 @@ if [[ $(uname -m) != x86_64 || ! -x /opt/venv/bin/python ]]; then
 fi
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 /opt/venv/bin/python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print(torch.__version__, torch.cuda.get_device_name())'
+# Overlap the large downloads with package installation on templates that include hf.
+# The final pass below checks receipts and retries with the pinned client.
+if [[ -x /opt/venv/bin/hf ]]; then
+    setsid /opt/venv/bin/python models.py "$1" --prefetch >"$ROOT/logs/download.log" 2>&1 &
+    download_pid=$!
+    # Called by the EXIT trap until the foreground verification takes over.
+    # shellcheck disable=SC2329
+    stop_download() {
+        kill -TERM -- "-$download_pid" 2>/dev/null || kill "$download_pid" 2>/dev/null || true
+        wait "$download_pid" 2>/dev/null || true
+    }
+    trap 'stop_download' EXIT
+fi
 # The field expression is interpreted by dpkg-query.
 # shellcheck disable=SC2016
 if ! xargs -n1 dpkg-query -W -f='${db:Status-Abbrev}\n' < packages.txt 2>/dev/null | awk '$1!="ii"{bad=1} END{exit bad}'; then
@@ -61,6 +74,10 @@ if ! "$py" -c 'import torchvision' >/dev/null 2>&1; then
     uv pip install --python "$py" --no-deps torchvision==0.29.2
 fi
 "$py" -c 'import torch, torchvision, aiohttp, comfy_kitchen; assert torch.cuda.is_available()'
+if [[ -n ${download_pid:-} ]]; then
+    wait "$download_pid" || echo 'First download pass incomplete. Retrying with the installed client.'
+    trap - EXIT
+fi
 "$py" models.py "$1"
 export DISPLAY=:0
 if ! xdpyinfo >/dev/null 2>&1; then
@@ -77,14 +94,14 @@ for _ in {1..30}; do
     sleep 1
 done
 xdpyinfo >/dev/null
-if curl -fsS --max-time 3 http://127.0.0.1:7860/health 2>/dev/null | grep -qx studio; then
+if curl -fsS --noproxy 127.0.0.1 --max-time 3 http://127.0.0.1:7860/health 2>/dev/null | grep -qx studio; then
     echo "Studio is running. New weights are available. Stop and start the machine to apply code upgrades."
     exit 0
 fi
 nohup setsid dbus-run-session -- bash "$PWD/session.sh" 9>&- </dev/null >"$ROOT/logs/session.log" 2>&1 &
 session=$!
 for _ in {1..180}; do
-    if curl -fsS --max-time 2 http://127.0.0.1:7860/health 2>/dev/null | grep -qx studio; then
+    if curl -fsS --noproxy 127.0.0.1 --max-time 2 http://127.0.0.1:7860/health 2>/dev/null | grep -qx studio; then
         echo "Studio ready."
         if [[ ${STUDIO_MANAGED:-0} == 1 ]]; then
             flock -u 9

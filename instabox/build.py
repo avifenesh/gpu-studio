@@ -50,6 +50,7 @@ def payload():
         }
     )
     files.update({f"skills/{name}/SKILL.md": p for name, p in documents()})
+    files["managed.sh"] = ROOT / "instabox/managed.sh"
     files["service.sh"] = ROOT / "instabox/service.sh"
     files["LICENSE"] = ROOT / "LICENSE"
     data = {}
@@ -85,7 +86,7 @@ if hashlib.sha256(blob).hexdigest()!="{digest}":sys.exit("Damaged setup payload"
 home=Path.home()
 if str(home)!="/data/home" or os.geteuid()==0:sys.exit("Run as the Instabox template user")
 dest=home/".gpu-studio"
-if dest.exists() or dest.is_symlink():sys.exit("This setup file needs a fresh machine. For recovery use systemctl restart gpu-studio.")
+if dest.exists() or dest.is_symlink():sys.exit("This setup file needs a fresh machine. See the guest recovery steps in instabox/README.md.")
 with tempfile.TemporaryDirectory(dir=home) as temp:
  stage=Path(temp)/"install"
  for name,text in json.loads(lzma.decompress(blob)).items():

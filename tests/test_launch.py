@@ -145,5 +145,6 @@ class Launcher(unittest.TestCase):
             dict(ITEM, metadata={"app": "gpu-studio", "studio-launch": "session"})
         ]
         self.run_cli("up")
-        self.assertEqual(self.calls, [("ls",)])
+        self.assertEqual([x[0] for x in self.calls], ["ls", "exec"])
+        self.assertIn("managed.sh start", self.calls[-1][-1])
         self.assertFalse(self.pushed)

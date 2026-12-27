@@ -75,4 +75,10 @@ The gateway queued Wan, Pixal3D and ACE-Step and returned their output names. Th
 
 All four customer presets ran on this GPU. Linux CPU checks covered FFmpeg timelines and levels, caption burning, Sharp, a Playwright card and GSAP clip, OCR, OpenCV tracking, DeepFilterNet and word-timed multilingual Whisper. On a short synthetic speech clip, Audio Separator wrote two WAV stems. SAM 2.1 and rembg each produced a 1024 × 1024 PNG with transparency. These are file and execution checks. They do not measure mask accuracy, separation quality or transcription error rate.
 
-A fresh paid Instabox boot and interactive remote account sign-in remain untested. The [provider templates](https://instabox.sh/docs/machines/gpu) differ in driver, PyTorch and host memory. In particular, the 4090 and 5090 templates have 24 GiB of host memory. Keep large editors closed during initial generation. No model is guaranteed to fit every combination of resolution and duration.
+### Instabox L4
+
+A fresh customer installation on an NVIDIA L4 produced a 1024 × 1024 Ming PNG, a TRELLIS.2 GLB with 385,113 vertices and three textures, 15 seconds of stereo ACE-Step audio and a silent 73-frame Wan clip at 832 × 480. FFmpeg mixed the clip and audio. The exported MP4 decoded with H.264 video and stereo AAC. See the [live setup checks and remaining tests](instabox/README.md#l4-staging-result).
+
+With the textured mesh open in Blender, one sample during Wan decoding showed 22,309 of 23,034 MiB in use. This is a single observation. Close heavy editors if a job runs out of memory.
+
+The [provider templates](https://instabox.sh/docs/machines/gpu) differ in driver, PyTorch and host memory. In particular, the 4090 and 5090 templates have 24 GiB of host memory. Keep large editors closed during initial generation. No model is guaranteed to fit every combination of resolution and duration.

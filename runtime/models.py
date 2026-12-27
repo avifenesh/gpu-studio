@@ -105,6 +105,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("profile")
     parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--prefetch", action="store_true")
     args = parser.parse_args()
     keys = selection(args.profile)
     ROOT.mkdir(parents=True, exist_ok=True)
@@ -115,11 +116,28 @@ def main():
     )
     if needed > shutil.disk_usage(ROOT).free:
         raise SystemExit(f"Need space for {needed / 1e9:.1f} GB of weights on {ROOT}")
-    for i, k in enumerate(keys, 1):
+
+    def download(item):
+        i, k = item
         print(f"[{i}/{len(keys)}] {k} ({WEIGHTS[k]['bytes'] / 1e9:.2f} GB)", flush=True)
         fetch(k, args.verify)
+
+    if args.prefetch:
+        from concurrent.futures import ThreadPoolExecutor
+
+        # Allow another transfer while a large file is being hashed.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(download, enumerate(keys, 1)))
+    else:
+        for pair in enumerate(keys, 1):
+            download(pair)
     print("All selected weights verified.", flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    import fcntl
+
+    ROOT.mkdir(parents=True, exist_ok=True)
+    with (ROOT / "downloads.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        main()

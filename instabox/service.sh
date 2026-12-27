@@ -14,6 +14,10 @@ for name in codex agy claude; do
     printf '#!/bin/bash\nexec bash /data/home/.gpu-studio/agent.sh agent %s\n' "$name" > "$HOME/Studio/bin/studio-$name"
     chmod 700 "$HOME/Studio/bin/studio-$name"
 done
+if [[ ! -d /run/systemd/system ]]; then
+    printf '%s %s\n' "$1" "$2" > profile
+    exec bash managed.sh start
+fi
 sudo -n tee /etc/systemd/system/gpu-studio.service >/dev/null <<UNIT
 [Unit]
 Description=GPU Studio

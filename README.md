@@ -28,6 +28,8 @@ On macOS, double-click **Launch Studio.command**. For a new RTX 5090 with native
 
 **Save your edits and double-click Stop Studio.command when finished.** Closing the browser or tunnel alone leaves the machine running. The provider's idle policy still applies. A stop ends processes. Files persist under `/data/home/Studio` until machine deletion or provider retention limits. Back up finished work. Instabox limits compressed directory pulls to 5 GiB. Use `pull --file` for a large cut or individual project. See [GPU billing and storage](https://instabox.sh/docs/machines/gpu).
 
+For a studio launched through the Instabox worker, use `./studio open --existing --box NAME` while it runs. After a stop, `./studio up --existing --box NAME` starts that same machine and restores its service. This resumes billing. Use `--ready-timeout SECONDS` to allow more time for startup.
+
 For a custom box, repeat `--box NAME` on each command. Add `--existing` if Studio didn't create it. Setup on an existing machine uses its GPU, starts a desktop, installs system packages with sudo and puts code in `~/.gpu-studio`. Use a dedicated, trusted machine. Selecting another GPU requires a different box. No fallback automatically rents another one.
 
 ## Make something
