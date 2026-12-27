@@ -100,6 +100,14 @@ def provision(machine, profile):
     box("ssh", machine, "--", "bash", REMOTE + "/setup.sh", profile)
 
 
+def probe_port(port):
+    with socket.socket() as sock:
+        # Match SSH after a disconnect. TIME_WAIT is safe, another listener is not.
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", port))
+        sock.listen(1)
+
+
 def tunnel(machine, headless):
     cmd = ["instabox", "port-forward", machine, "7860", "8188"]
     proc = subprocess.Popen(cmd)
@@ -205,11 +213,10 @@ def main():
         return
     if args.action in ("up", "open"):
         for port in (7860, 8188):
-            with socket.socket() as sock:
-                try:
-                    sock.bind(("127.0.0.1", port))
-                except OSError:
-                    p.error(f"Port {port} is in use. Close the other tunnel first.")
+            try:
+                probe_port(port)
+            except OSError:
+                p.error(f"Port {port} is in use. Close the other tunnel first.")
     if item and args.gpu and args.gpu != gpu:
         p.error("The existing GPU differs. Use another --box name.")
     if args.action == "up" and not item and not args.existing:

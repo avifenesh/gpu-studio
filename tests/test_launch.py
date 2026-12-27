@@ -76,6 +76,19 @@ class Launcher(unittest.TestCase):
                 self.run_cli(*args)
         self.assertTrue(all(c[0] == "ls" for c in self.calls))
 
+    def test_ports_reject_a_listener_but_allow_quick_reconnect(self):
+        with studio.socket.socket() as active:
+            active.setsockopt(studio.socket.SOL_SOCKET, studio.socket.SO_REUSEADDR, 1)
+            active.bind(("127.0.0.1", 0))
+            active.listen(1)
+            port = active.getsockname()[1]
+            with self.assertRaises(OSError):
+                studio.probe_port(port)
+            with studio.socket.create_connection(("127.0.0.1", port), timeout=2):
+                conn, _ = active.accept()
+                conn.close()
+        studio.probe_port(port)
+
     def test_no_bad_profile(self):
         with self.assertRaises(ValueError):
             self.run_cli("up", "--profile", "unknown")
