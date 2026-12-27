@@ -13,6 +13,7 @@ CODE = Path(__file__).resolve().parent
 CATALOG = json.loads((CODE / "models.json").read_text())
 MODELS, WEIGHTS = CATALOG["models"], CATALOG["weights"]
 PROFILES = {
+    "customer": ["ming", "step", "trellis", "wan"],
     "studio": ["ming", "flash", "step", "trellis", "pixal", "wan"],
     "quality": ["ming", "flash", "step", "trellis", "pixal", "h3"],
     "all": list(MODELS),

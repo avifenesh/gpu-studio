@@ -35,6 +35,11 @@ if ! command -v uv >/dev/null; then
     fi
     ln -sfn "$ROOT/uv-0.14.0/uv" "$ROOT/bin/uv"
 fi
+bash toolbox.sh base
+if [[ ${STUDIO_EXTRAS:-base} == all && ! -f "$ROOT/tools/.extras-v1" ]]; then
+    bash toolbox.sh all
+    touch "$ROOT/tools/.extras-v1"
+fi
 rev=908b255d84823bcd8449ce149bdd1ef3706a6490
 if [ ! -f "$ROOT/comfy-$rev/main.py" ]; then
     archive "https://codeload.github.com/Comfy-Org/ComfyUI/tar.gz/$rev" \
@@ -74,9 +79,15 @@ if curl -fsS --max-time 3 http://127.0.0.1:7860/health 2>/dev/null | grep -qx st
     exit 0
 fi
 nohup setsid dbus-run-session -- bash "$PWD/session.sh" 9>&- </dev/null >"$ROOT/logs/session.log" 2>&1 &
+session=$!
 for _ in {1..180}; do
     if curl -fsS --max-time 2 http://127.0.0.1:7860/health 2>/dev/null | grep -qx studio; then
         echo "Studio ready."
+        if [[ ${STUDIO_MANAGED:-0} == 1 ]]; then
+            flock -u 9
+            wait "$session"
+            exit 1
+        fi
         exit 0
     fi
     sleep 1

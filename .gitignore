@@ -7,3 +7,6 @@ __pycache__/
 *.log
 
 .ruff_cache/
+
+/instabox/setup.sh
+/studio-package/

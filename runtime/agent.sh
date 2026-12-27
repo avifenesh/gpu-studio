@@ -4,7 +4,7 @@ umask 077
 cd "$(dirname "$0")"
 bridge=$PWD/bridge.py
 cd "$HOME/Studio"
-export PATH="$HOME/.local/bin:$HOME/Studio/bin:/opt/venv/bin:$PATH"
+export PATH="$HOME/Studio/bin:$HOME/.local/bin:/opt/venv/bin:$PATH"
 export TMPDIR="$HOME/Studio/cache"
 case "$2" in
     codex)
@@ -35,6 +35,7 @@ case "$1" in
     login) exec "${login[@]}" ;;
     agent)
         if ! "${check[@]}" >/dev/null 2>&1; then "${login[@]}"; fi
+        "$HOME/Studio/venv/bin/python" "$(dirname "$bridge")/install_skills.py" "$2"
         uv run --script "$bridge" --check
         if [ "$2" = claude ]; then
             if ! claude mcp get gpu-studio >/dev/null 2>&1; then

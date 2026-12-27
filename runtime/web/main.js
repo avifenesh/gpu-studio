@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+if (location.protocol === "https:") document.querySelector('header a[href^="http:"]').hidden = true;
 const form = document.querySelector("form");
 let models = {},
   kind = "",
@@ -245,13 +246,37 @@ function editor(data) {
   api("editor", data).catch((e) => message(e.message));
 }
 $("edit").onclick = () => editor({ file: current.name });
-for (const b of document.querySelectorAll("footer button:not(#unload)"))
+for (const b of document.querySelectorAll("footer button:not(#unload):not(#terminal)"))
   b.onclick = () =>
     editor({ app: b.dataset.app || b.textContent.toLowerCase() });
 $("unload").onclick = () =>
   api("free", {})
     .then(() => message("Requested model unload"))
     .catch((e) => message(e.message));
+$("importButton").onclick = () => $("imports").click();
+$("imports").onchange = async () => {
+  const file = $("imports").files[0];
+  if (!file) return;
+  $("importButton").disabled = true;
+  try {
+    const type = file.name.split(".").pop().toLowerCase();
+    message("Uploading " + file.name);
+    const label = file.name.slice(0, file.name.lastIndexOf("."));
+    const data = await api("import/" + encodeURIComponent(type) + "?label=" + encodeURIComponent(label), file);
+    message("Imported " + file.name);
+    await refresh();
+  } catch (e) {
+    message(e.message);
+  } finally {
+    $("imports").value = "";
+    $("importButton").disabled = false;
+  }
+};
+$("terminal").onclick = () => {
+  window.open("/web/desktop.html", "editors");
+  api("terminal", {client: $("agent").value}).catch(e => message(e.message));
+};
+
 async function poll() {
   clearTimeout(timer);
   try {

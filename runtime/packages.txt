@@ -25,3 +25,8 @@ kdenlive
 frei0r-plugins
 python3-pyqt5
 python3-pyqt5.qtsvg
+chromium
+tesseract-ocr
+tesseract-ocr-eng
+libsox-fmt-all
+libsndfile1

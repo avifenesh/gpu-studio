@@ -23,7 +23,7 @@ The leaderboards measure particular endpoints. The studio uses smaller weights, 
 | ID | Best use in Studio | Standalone weights |
 | --- | --- | --- |
 | `flash` | Default for a complete song from a style description and lyrics. INT8. ACE Music community license. | 6.92 GB |
-| `step` | [ACE-Step 1.5 Turbo](https://huggingface.co/Comfy-Org/ACE-Step-1.5) offers explicit language and tempo. Use `he` for Hebrew. Apache 2.0. | 10.03 GB |
+| `step` | [ACE-Step 1.5 Turbo](https://huggingface.co/Comfy-Org/ACE-Step-1.5) offers explicit language and tempo. Apache 2.0. | 10.03 GB |
 | `music3` | [MiniMax Music 3](https://huggingface.co/Comfy-Org/MiniMax-Music-3) for caption and lyric control with a pruned INT8 text encoder, FP16 diffusion and tiled audio decoding. Apache 2.0. | 14.33 GB |
 | `yue` | [YuE2 3B](https://huggingface.co/m-a-p/YuE2-3B) with a symbolic composition stage before audio rendering. INT8. **CC BY-NC 4.0, noncommercial.** | 3.96 GB |
 
@@ -58,7 +58,7 @@ The [API graphs](runtime/graphs) adapt [Comfy's workflow templates](https://gith
 
 ## What has run
 
-On 27 December 2026, one Linux RTX 5090 Laptop GPU with 24 GB VRAM, 60 GiB host memory, PyTorch 2.11 with CUDA 12.8 and the pinned ComfyUI build ran the following checks. The rig used one GPU at a time. These are functional checks with one seed, 415.
+On 27 December 2026, one Linux RTX 5090 Laptop GPU with 24 GB VRAM, 60 GiB host memory, PyTorch 2.11 with CUDA 12.8 and the pinned ComfyUI build ran the following checks. These are functional checks with one seed, 415.
 
 | Graph | Result checked |
 | --- | --- |
@@ -72,5 +72,7 @@ On 27 December 2026, one Linux RTX 5090 Laptop GPU with 24 GB VRAM, 60 GiB host 
 The other six graphs and the first-frame variants for both video models passed ComfyUI prompt validation only. That check verifies the node inputs and connections with placeholder filenames. It cannot validate weight loading or image quality.
 
 The gateway queued Wan, Pixal3D and ACE-Step and returned their output names. The MCP bridge listed the live models and files through an SSH tunnel. Browser checks covered image reuse, clearing an input, both themes and mobile layout. A separate Debian 13 desktop test opened all four editors and checked the display and audio sockets. Codex, Antigravity and Claude Code accepted registration in isolated local profiles.
+
+All four customer presets ran on this GPU. Linux CPU checks covered FFmpeg timelines and levels, caption burning, Sharp, a Playwright card and GSAP clip, OCR, OpenCV tracking, DeepFilterNet and word-timed multilingual Whisper. On a short synthetic speech clip, Audio Separator wrote two WAV stems. SAM 2.1 and rembg each produced a 1024 × 1024 PNG with transparency. These are file and execution checks. They do not measure mask accuracy, separation quality or transcription error rate.
 
 A fresh paid Instabox boot and interactive remote account sign-in remain untested. The [provider templates](https://instabox.sh/docs/machines/gpu) differ in driver, PyTorch and host memory. In particular, the 4090 and 5090 templates have 24 GiB of host memory. Keep large editors closed during initial generation. No model is guaranteed to fit every combination of resolution and duration.

@@ -94,6 +94,8 @@
       </div>
       <div class="line">
         <h2>Output</h2>
+        <button type="button" id="importButton">Import ↑</button>
+        <input type="file" id="imports" accept=".mp4,.mov,.wav,.mp3,.flac,.m4a,.jpg,.jpeg,.png,.webp" hidden />
         <small id="disk"></small>
       </div>
       <div id="files"></div>
@@ -103,6 +105,12 @@
     <span>Editors</span>
     <button>Blender</button><button>Krita</button><button>Audacity</button
     ><button>Kdenlive</button><button data-app="thunar">Files</button>
+    <div class="agents">
+      <select id="agent" aria-label="Agent on this machine">
+        <option value="codex">Codex</option><option value="agy">Antigravity</option><option value="claude">Claude Code</option>
+      </select>
+      <button id="terminal" title="Run on this machine. Sign-in persists on its disk.">Open terminal ↗</button>
+    </div>
     <button id="unload">Release VRAM</button>
   </footer>
   <script src="/web/main.js" type="module"></script>

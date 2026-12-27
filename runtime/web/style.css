@@ -357,3 +357,18 @@ footer span {
     transition: none !important;
   }
 }
+
+#importButton {
+  color: var(--accent);
+  padding: 6px 10px;
+  margin-right: auto;
+}
+.agents {display: flex; align-items: center; gap: 4px; padding-left: 8px;}
+.agents select {margin: 0; padding: 6px; width: auto; font-size: 14px;}
+.agents button {color: var(--accent);}
+
+@media (max-width: 480px) {
+  .row label { flex-basis: 84px; }
+  .row #dimensions { flex-basis: 102px; }
+  .row input, .row select { padding: 10px 6px; }
+}

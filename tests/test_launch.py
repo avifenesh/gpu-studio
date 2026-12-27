@@ -139,3 +139,11 @@ class Launcher(unittest.TestCase):
                 "claude",
             ),
         )
+
+    def test_provider_managed_box_uses_existing_service(self):
+        self.items = [
+            dict(ITEM, metadata={"app": "gpu-studio", "studio-launch": "session"})
+        ]
+        self.run_cli("up")
+        self.assertEqual(self.calls, [("ls",)])
+        self.assertFalse(self.pushed)

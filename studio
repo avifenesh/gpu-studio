@@ -11,11 +11,13 @@ import sys
 import tempfile
 import time
 import urllib.request
+import uuid
 import webbrowser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "runtime"))
+from install_skills import documents, install
 from models import MODELS, PROFILES, WEIGHTS, selection
 
 REMOTE = "/data/home/.gpu-studio"
@@ -59,6 +61,15 @@ def register(client, script):
     cmd = [client, "mcp", "add"]
     if client == "claude":
         cmd += ["--scope", "user"]
+        check = subprocess.run(
+            [client, "mcp", "get", MARKER], text=True, capture_output=True, check=False
+        )
+        if check.returncode == 0:
+            if str(script) not in check.stdout:
+                raise ValueError(
+                    "A different gpu-studio registration exists. Review claude mcp get gpu-studio."
+                )
+            return
     subprocess.run(cmd + [MARKER, "--", *command], check=True)
     print("Restart the client to load GPU Studio. No machine starts on client launch.")
 
@@ -69,6 +80,13 @@ def provision(machine, profile):
         dst.mkdir()
         paths = [
             "bridge.py",
+            "install_skills.py",
+            "production.py",
+            "specialist.py",
+            "design.cjs",
+            "package.json",
+            "package-lock.json",
+            "toolbox.sh",
             "models.py",
             "graphs.py",
             "server_studio.py",
@@ -96,6 +114,11 @@ def provision(machine, profile):
             dest = dst / path
             dest.parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(f, dest)
+        shutil.copyfile(HERE / "LICENSE", dst / "LICENSE")
+        for name, src in documents():
+            folder = dst / "skills" / name
+            folder.mkdir(parents=True)
+            shutil.copyfile(src, folder / "SKILL.md")
         box("push", machine, str(dst) + "/", REMOTE)
     box("ssh", machine, "--", "bash", REMOTE + "/setup.sh", profile)
 
@@ -147,6 +170,9 @@ def main():
         "action",
         choices=[
             "plan",
+            "skills",
+            "import",
+            "tools",
             "up",
             "open",
             "status",
@@ -169,11 +195,19 @@ def main():
     p.add_argument(
         "--profile",
         default=None,
-        help="studio, quality, all or comma-separated model IDs",
+        help="customer, studio, quality, all or comma-separated model IDs",
     )
     p.add_argument("--file", help="Pull a single file by its name relative to output")
     p.add_argument("--no-browser", action="store_true")
+    p.add_argument(
+        "--remove", action="store_true", help="Uninstall unmodified Studio skills"
+    )
     args = p.parse_args()
+    if args.remove and args.action != "skills":
+        p.error("--remove applies only to skills")
+    if args.action == "skills":
+        print(*install(args.target or "all", args.remove), sep="\n")
+        return
     if args.file is not None:
         relative = Path(args.file)
         if (
@@ -190,16 +224,22 @@ def main():
         p.error("choose codex, agy or claude")
     if args.action == "connect":
         register(args.target, HERE / "runtime" / "bridge.py")
+        print("Studio skills:", *install(args.target))
         return
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", args.box):
         p.error("invalid box name")
     item = None if args.action == "plan" else find(args.box)
     gpu = (item or {}).get("spec", {}).get("gpuType") or args.gpu or "rtx4090"
+    managed = bool(((item or {}).get("metadata") or {}).get("studio-launch"))
+    if managed and args.action == "up" and args.profile:
+        p.error("Change a managed profile through the provider template.")
     profile = args.profile or (
         "quality" if gpu in ("rtx5090", "h100", "pro6000") else "studio"
     )
     keys = selection(profile)
-    if args.action in ("plan", "up"):
+    if managed and args.action == "up":
+        print(f"{gpu}  Reconnecting to the provider-managed service.", flush=True)
+    elif args.action in ("plan", "up"):
         print(
             f"{gpu}  {profile}  {sum(WEIGHTS[k]['bytes'] for k in keys) / 1e9:.2f} GB of weights",
             flush=True,
@@ -250,7 +290,8 @@ def main():
                 box("start" if item["state"] == "stopped" else "resume", machine)
             elif item["state"] != "running":
                 raise SystemExit(f"Machine is {item['state']}")
-            provision(machine, profile)
+            if not managed:
+                provision(machine, profile)
         except BaseException:
             print(
                 f"Setup incomplete. The box may still be billing. Check instabox get {machine} or instabox stop {machine}.",
@@ -259,7 +300,36 @@ def main():
             raise
     elif item["state"] != "running":
         raise SystemExit("Studio offline. Use ./studio up to start it.")
-    if args.action == "pull":
+    if args.action == "import":
+        path = Path(args.target or "")
+        suffix = path.suffix.lower()
+        if (
+            not path.is_file()
+            or path.is_symlink()
+            or suffix
+            not in (
+                ".mp4",
+                ".mov",
+                ".mp3",
+                ".wav",
+                ".flac",
+                ".m4a",
+                ".png",
+                ".jpg",
+                ".jpeg",
+                ".webp",
+                ".glb",
+            )
+        ):
+            p.error("Select one regular audio, video, still image or GLB file")
+        name = "source-" + uuid.uuid4().hex + suffix
+        box("push", machine, str(path.resolve()), "/data/home/Studio/output/" + name)
+        print(name)
+    elif args.action == "tools":
+        if args.target not in ("speech", "vision", "audio", "motion", "all"):
+            p.error("choose speech, vision, audio, motion or all")
+        box("ssh", machine, "--", "bash", REMOTE + "/toolbox.sh", args.target)
+    elif args.action == "pull":
         box(
             "pull",
             machine,

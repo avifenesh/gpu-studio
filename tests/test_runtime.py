@@ -31,7 +31,7 @@ class GraphTests(unittest.TestCase):
                             self.assertIn(v[0], graph)
 
     def test_model_profiles(self):
-        for name in ("studio", "quality"):
+        for name in ("customer", "studio", "quality"):
             self.assertNotIn("yue", models.PROFILES[name])
             self.assertIn("step", models.PROFILES[name])
             self.assertEqual(
