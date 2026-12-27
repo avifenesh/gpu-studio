@@ -9,7 +9,10 @@ mkdir -p "$ROOT"/{bin,models,input,output,user,logs,cache}
 export TMPDIR="$ROOT/cache"
 exec 9>"$ROOT/setup.lock"
 flock -n 9 || { echo 'Setup already running.' >&2; exit 1; }
-[ "$(uname -m)" = x86_64 ] && test -x /opt/venv/bin/python || { echo "Expected an Instabox Linux CUDA image."; exit 1; }
+if [[ $(uname -m) != x86_64 || ! -x /opt/venv/bin/python ]]; then
+    echo "Expected an Instabox Linux CUDA image." >&2
+    exit 1
+fi
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 /opt/venv/bin/python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print(torch.__version__, torch.cuda.get_device_name())'
 # The field expression is interpreted by dpkg-query.
